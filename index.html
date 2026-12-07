@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Glow Up</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #1a1025; color: white; min-height: 100vh; padding: 20px; }
+  h1 { text-align: center; margin: 20px 0; color: #ff8fd8; }
+  h2 { margin-bottom: 15px; color: #ffd1f3; }
+  .pantalla { display: none; max-width: 420px; margin: 0 auto; }
+  .pantalla.activa { display: block; }
+  button { width: 100%; padding: 16px; margin: 8px 0; border: none; border-radius: 14px; font-size: 18px; background: #ff4fc3; color: white; cursor: pointer; }
+  button.sec { background: #3a2a52; }
+  input[type=time] { width: 100%; padding: 14px; font-size: 20px; border-radius: 12px; border: none; margin: 8px 0; }
+  .dia { background: #2b1d3d; padding: 12px; border-radius: 12px; margin: 8px 0; }
+  .dia label { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  .dia input[type=checkbox] { width: 22px; height: 22px; }
+  .dia input[type=time] { margin-top: 10px; }
+  #alarma { display: none; position: fixed; inset: 0; background: #ff1f8f; z-index: 9999; padding: 30px; text-align: center; flex-direction: column; justify-content: center; align-items: center; }
+  #alarma h1 { color: white; font-size: 34px; }
+  #alarma p { font-size: 22px; margin: 20px 0; }
+  #alarma button { background: white; color: #ff1f8f; font-weight: bold; font-size: 22px; }
+  .pendiente { background: #3a2a52; padding: 14px; border-radius: 12px; margin: 8px 0; font-size: 18px; }
+  .hecho { background: #1f6b4a; }
+</style>
+</head>
+<body>
+
+<div id="alarma">
+  <h1>✨ Es hora de tu Glow Up ✨</h1>
+  <p id="textoAlarma">Hoy toca avanzar en tu cambio.</p>
+  <button onclick="yaLoHice()">Ya lo voy a hacer</button>
+</div>
+
+<div id="inicio" class="pantalla activa">
+  <h1>Mi Glow Up</h1>
+  <button onclick="ir('horaDiaria')">Estoy listo para empezar mi glow up</button>
+</div>
+
+<div id="horaDiaria" class="pantalla">
+  <h2>¿A qué hora quieres que inicie cada día?</h2>
+  <input type="time" id="horaInicio" value="17:00">
+  <button onclick="guardarHora()">Guardar hora</button>
+</div>
+
+<div id="menu" class="pantalla">
+  <h1>Mi Glow Up</h1>
+  <p id="resumen" style="text-align:center;margin-bottom:15px;"></p>
+  <button onclick="ir('ejercicio')">Hacer ejercicio</button>
+  <button class="sec" onclick="ir('hoy')">Mi lista de hoy</button>
+  <button class="sec" onclick="ir('horaDiaria')">Cambiar hora diaria</button>
+  <button class="sec" onclick="probarAlarma()">Probar alarma</button>
+</div>
+
+<div id="ejercicio" class="pantalla">
+  <h2>¿Qué días quieres hacer ejercicio?</h2>
+  <div id="listaDias"></div>
+  <button onclick="guardarEjercicio()">Guardar días</button>
+  <button class="sec" onclick="ir('menu')">Volver</button>
+</div>
+
+<div id="hoy" class="pantalla">
+  <h2>Lo de hoy</h2>
+  <div id="tareasHoy"></div>
+  <button class="sec" onclick="ir('menu')">Volver</button>
+</div>
+
+<script>
+const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+let datos = JSON.parse(localStorage.getItem('glowup') || '{"hora":"","ejercicio":{},"hechoHoy":{}}');
+
+function guardar() { localStorage.setItem('glowup', JSON.stringify(datos)); }
+
+function ir(id) {
+  document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa'));
+  document.getElementById(id).classList.add('activa');
+  if (id === 'ejercicio') dibujarDias();
+  if (id === 'hoy') dibujarHoy();
+  if (id === 'menu') document.getElementById('resumen').textContent = datos.hora ? 'Tu alarma diaria: ' + datos.hora : '';
+}
+
+function guardarHora() {
+  datos.hora = document.getElementById('horaInicio').value;
+  guardar();
+  ir('menu');
+}
+
+function dibujarDias() {
+  const cont = document.getElementById('listaDias');
+  cont.innerHTML = '';
+  [1,2,3,4,5,6,0].forEach(i => {
+    const d = datos.ejercicio[i] || {activo:false, hora:'17:00'};
+    cont.innerHTML += '<div class="dia"><label><input type="checkbox" id="chk'+i+'" '+(d.activo?'checked':'')+'> '+DIAS[i]+'</label><input type="time" id="hr'+i+'" value="'+d.hora+'"></div>';
+  });
+}
+
+function guardarEjercicio() {
+  [0,1,2,3,4,5,6].forEach(i => {
+    datos.ejercicio[i] = { activo: document.getElementById('chk'+i).checked, hora: document.getElementById('hr'+i).value };
+  });
+  guardar();
+  ir('menu');
+}
+
+function fechaHoy() { return new Date().toISOString().slice(0,10); }
+
+function dibujarHoy() {
+  const cont = document.getElementById('tareasHoy');
+  const hoy = new Date().getDay();
+  const clave = fechaHoy();
+  cont.innerHTML = '';
+  const tareas = [{id:'glow', texto:'Mi glow up del día'}];
+  const e = datos.ejercicio[hoy];
+  if (e && e.activo) tareas.push({id:'ejer', texto:'Ejercicio a las ' + e.hora});
+  tareas.forEach(t => {
+    const hecho = datos.hechoHoy[clave + t.id];
+    cont.innerHTML += '<div class="pendiente '+(hecho?'hecho':'')+'" onclick="marcar(\''+t.id+'\')">'+(hecho?'✅ ':'⬜ ')+t.texto+'</div>';
+  });
+}
+
+function marcar(id) {
+  const k = fechaHoy() + id;
+  datos.hechoHoy[k] = !datos.hechoHoy[k];
+  guardar();
+  dibujarHoy();
+}
+
+function mostrarAlarma(texto) {
+  document.getElementById('textoAlarma').textContent = texto;
+  document.getElementById('alarma').style.display = 'flex';
+}
+
+function yaLoHice() {
+  document.getElementById('alarma').style.display = 'none';
+  datos.ultimaAlarma = fechaHoy();
+  guardar();
+}
+
+function probarAlarma() { mostrarAlarma('Esta es una prueba de tu alarma.'); }
+
+function revisarAlarma() {
+  if (!datos.hora) return;
+  const ahora = new Date();
+  const hhmm = String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0');
+  if (hhmm >= datos.hora && datos.ultimaAlarma !== fechaHoy()) {
+    const e = datos.ejercicio[ahora.getDay()];
+    let msg = 'Hoy toca avanzar en tu cambio.';
+    if (e && e.activo) msg = 'Hoy toca ejercicio a las ' + e.hora + '. ¡Tú puedes!';
+    mostrarAlarma(msg);
+  }
+}
+
+if (datos.hora) ir('menu');
+setInterval(revisarAlarma, 10000);
+revisarAlarma();
+</script>
+</body>
+</html>
